@@ -2,67 +2,68 @@ package com.example.pokemon
 
 import android.os.Bundle
 import android.widget.Button
-import android.widget.ImageView
-import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
-import com.bumptech.glide.Glide
 import com.loopj.android.http.AsyncHttpClient
 import com.loopj.android.http.JsonHttpResponseHandler
 import cz.msebera.android.httpclient.Header
 import org.json.JSONObject
-import kotlin.random.Random
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 
 class MainActivity : AppCompatActivity() {
 
-    private lateinit var ivPokemon: ImageView
-    private lateinit var tvName: TextView
-    private lateinit var tvType: TextView
-    private lateinit var btnFetch: Button
     private val client = AsyncHttpClient()
+    private lateinit var rv: RecyclerView
+    private lateinit var btnFetch: Button
+    private val data = mutableListOf<Pokemon>()
+    private lateinit var adapter: PokemonAdapter
+    private var page = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
-        ivPokemon = findViewById(R.id.ivPokemon)
-        tvName = findViewById(R.id.tvName)
-        tvType = findViewById(R.id.tvType)
+        rv = findViewById(R.id.rvList)
         btnFetch = findViewById(R.id.btnFetch)
 
-        btnFetch.setOnClickListener { fetchPokemon() }
+        adapter = PokemonAdapter(data)
+        rv.layoutManager = LinearLayoutManager(this)
+        rv.adapter = adapter
 
-        // load one immediately when app starts
-        fetchPokemon()
+        btnFetch.setOnClickListener {
+            page = (page + 1) % 18
+            val offset = page * 50
+            Toast.makeText(this, "Reloading… page=$page", Toast.LENGTH_SHORT).show()
+            fetchList(offset = offset)
+        }
+
+        fetchList()
     }
 
-    private fun fetchPokemon() {
-        val id = Random.nextInt(1, 899)
-        val url = "https://pokeapi.co/api/v2/pokemon/$id"
+    private fun fetchList(limit: Int = 50, offset: Int = 0) {
+        val url = "https://pokeapi.co/api/v2/pokemon?limit=$limit&offset=$offset"
 
         client.get(url, object : JsonHttpResponseHandler() {
-
             override fun onSuccess(statusCode: Int, headers: Array<Header>?, response: JSONObject?) {
                 if (response == null) return
 
-                val name = response.getString("name").replaceFirstChar { it.uppercase() }
+                val results = response.getJSONArray("results")
+                data.clear()
 
-                // get first type name
-                val typesArray = response.getJSONArray("types")
-                val typeObj = typesArray.getJSONObject(0).getJSONObject("type")
-                val type = typeObj.getString("name").replaceFirstChar { it.uppercase() }
+                for (i in 0 until results.length()) {
+                    val obj = results.getJSONObject(i)
+                    val name = obj.getString("name")
+                    val detailUrl = obj.getString("url") // ends with .../pokemon/25/
 
-                val sprite = response.getJSONObject("sprites")
-                    .getJSONObject("other")
-                    .getJSONObject("official-artwork")
-                    .getString("front_default")
+                    val id = detailUrl.trimEnd('/').split("/").last().toInt()
+                    val imageUrl =
+                        "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/$id.png"
 
-                tvName.text = name
-                tvType.text = "Type: $type"
+                    data.add(Pokemon(id = id, name = name, imageUrl = imageUrl))
+                }
 
-                Glide.with(this@MainActivity)
-                    .load(sprite)
-                    .into(ivPokemon)
+                adapter.notifyDataSetChanged()
             }
 
             override fun onFailure(

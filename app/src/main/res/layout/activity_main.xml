@@ -1,38 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:orientation="vertical"
-    android:gravity="center"
-    android:padding="16dp"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
-
-    <ImageView
-        android:id="@+id/ivPokemon"
-        android:layout_width="250dp"
-        android:layout_height="250dp"
-        android:scaleType="centerCrop" />
-
-    <TextView
-        android:id="@+id/tvName"
-        android:text="Name"
-        android:textSize="22sp"
-        android:paddingTop="8dp"
-        android:layout_height="wrap_content"
-        android:layout_width="wrap_content"/>
-
-    <TextView
-        android:id="@+id/tvType"
-        android:text="Type"
-        android:textSize="18sp"
-        android:paddingTop="4dp"
-        android:layout_height="wrap_content"
-        android:layout_width="wrap_content"/>
+    android:layout_height="match_parent"
+    android:orientation="vertical">
 
     <Button
         android:id="@+id/btnFetch"
-        android:text="Random Pokémon"
-        android:layout_marginTop="16dp"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_width="wrap_content"/>
+        android:text="Load Pokémon"
+        android:layout_margin="12dp" />
 
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/rvList"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"/>
 </LinearLayout>
